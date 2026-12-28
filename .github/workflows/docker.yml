@@ -22,9 +22,14 @@ jobs:
         push: false
         tags: anarkiwi/pytorch-xpu
         cache-from: type=gha
-        # mode=min caches only the final image layers. mode=max would also cache
-        # every intermediate layer of the oneAPI builder stage (base image + the
-        # multi-GB torch wheel layer), pushing the cache past GitHub's 10GB
-        # per-repo limit -> eviction/thrash. This ~9GB image is too big for the
-        # gha cache to hold the build stages anyway.
+        # mode=min keeps builder stage layers out of the size-limited gha cache.
         cache-to: type=gha,mode=min
+  ci:
+    if: always()
+    needs: [docker-xpu-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+    - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      run: exit 1
